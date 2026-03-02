@@ -1,44 +1,34 @@
-import { createContext, useState } from "react"
+import { createContext, useState, useEffect } from "react"
 
 export const CartContext = createContext()
 
 export function CartProvider({ children }) {
-  const [cart, setCart] = useState([])
+  const [cart, setCart] = useState(() => {
+    const savedCart = localStorage.getItem("cart")
+    return savedCart ? JSON.parse(savedCart) : []
+  })
+
+  useEffect(() => {
+    localStorage.setItem("cart", JSON.stringify(cart))
+  }, [cart])
 
   const addToCart = (product) => {
-    const existing = cart.find((item) => item.id === product.id)
-    if (existing) {
-      setCart(cart.map(item => item.id === product.id ? {...item, quantity: item.quantity + 1} : item))
-    } else {
-      setCart([...cart, {...product, quantity:1}])
-    }
+    setCart((prev) => [...prev, product])
   }
 
-  const increaseQty = (id) => {
-    setCart(cart.map(item => item.id === id ? {...item, quantity: item.quantity + 1} : item))
+  const removeFromCart = (id) => {
+    setCart((prev) => prev.filter((item) => item.id !== id))
   }
 
-  const decreaseQty = (id) => {
-    setCart(
-      cart
-        .map(item => item.id === id ? {...item, quantity: item.quantity -1} : item)
-        .filter(item => item.quantity > 0)
-    )
+  const clearCart = () => {
+    setCart([])
+    localStorage.removeItem("cart")
   }
-
-  const clearCart = () => setCart([])
-
-  // ✨ Hapus item tertentu
-  const removeSelectedItems = (selectedIds) => {
-    setCart(cart.filter(item => !selectedIds.includes(item.id)))
-  }
-
-  const totalPrice = cart.reduce((total, item) => total + item.price * item.quantity, 0)
 
   return (
-    <CartContext.Provider value={{
-      cart, addToCart, increaseQty, decreaseQty, clearCart, removeSelectedItems, totalPrice
-    }}>
+    <CartContext.Provider
+      value={{ cart, addToCart, removeFromCart, clearCart }}
+    >
       {children}
     </CartContext.Provider>
   )

@@ -3,33 +3,34 @@ import { Link } from "react-router-dom"
 import Cart from "./Cart"
 import { CartContext } from "../context/CartContext"
 
-export default function Navbar() {
+export default function Navbar({ darkMode, setDarkMode }) {
   const [open, setOpen] = useState(false)
   const { cart } = useContext(CartContext)
 
   return (
     <>
-      <nav className="bg-blue-600 text-white p-4 flex justify-between items-center">
-        {/* Logo + Nama */}
-        <Link to="/" className="flex items-center gap-2 font-bold text-xl">
-          <img
-            src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Shopee_logo.svg/960px-Shopee_logo.svg.png" // ganti dengan logo asli
-            alt="Logo E-Commerce"
-            className="w-10 h-10 object-cover rounded-full"
-          />
-          E-Commerce Biasa
+      <nav className="bg-blue-600 dark:bg-slate-800 text-white p-4 flex justify-between items-center shadow-md">
+        <Link to="/" className="font-bold text-xl">
+          ShopMart.com
         </Link>
 
-        {/* Tombol Keranjang */}
-        <button
-          onClick={() => setOpen(!open)}
-          className="flex items-center gap-1 bg-blue-500 hover:bg-blue-700 px-3 py-2 rounded transition"
-        >
-          🛒 Keranjang ({cart.length})
-        </button>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => setDarkMode(!darkMode)}
+            className="p-2 rounded-full hover:bg-white/20 transition"
+          >
+            {darkMode ? "☀️" : "🌙"}
+          </button>
+
+          <button
+            onClick={() => setOpen(!open)}
+            className="bg-blue-500 hover:bg-blue-700 px-3 py-2 rounded"
+          >
+            🛒 ({cart.length})
+          </button>
+        </div>
       </nav>
 
-      {/* Keranjang */}
       {open && <Cart />}
     </>
   )

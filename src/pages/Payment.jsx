@@ -1,65 +1,144 @@
-import { useLocation, useNavigate } from "react-router-dom"
-import { useContext } from "react"
+import { useContext, useState } from "react"
 import { CartContext } from "../context/CartContext"
-import { FaCreditCard, FaQrcode, FaMoneyBillWave } from "react-icons/fa"
 
 export default function Payment() {
-  const { state } = useLocation()
-  const items = state?.items || []
-  const navigate = useNavigate()
-  const { removeSelectedItems } = useContext(CartContext)
+  const { cart, clearCart } = useContext(CartContext)
+  const [step, setStep] = useState(1)
+  const [selectedMethod, setSelectedMethod] = useState(null)
 
-  const totalPrice = items.reduce((total, item) => total + item.price * item.quantity, 0)
+  const total = cart.reduce((sum, item) => sum + item.price, 0)
 
-  const handlePayment = (method) => {
-    alert(`🎉 Pembayaran berhasil dengan ${method}!`)
-    removeSelectedItems(items.map(i => i.id))
-    navigate("/")
+  if (cart.length === 0 && step !== 4) {
+    return (
+      <div className="p-10 text-center">
+        <h1 className="text-2xl font-bold mb-4">Pembayaran</h1>
+        <p>Tidak ada produk untuk dibayar.</p>
+      </div>
+    )
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6">
-      <h1 className="text-3xl font-bold mb-6 text-center text-blue-700">Pembayaran</h1>
+    <div className="max-w-3xl mx-auto p-8">
+      <h1 className="text-3xl font-bold mb-6">Pembayaran</h1>
 
-      {/* Daftar Barang */}
-      <div className="mb-8">
-        {items.map(item => (
-          <div key={item.id} className="flex items-center gap-4 p-4 border rounded-lg shadow hover:shadow-lg transition mb-3">
-            <img src={item.image} alt={item.name} className="w-24 h-24 object-cover rounded" />
-            <div className="flex-1">
-              <h3 className="font-semibold text-lg">{item.name}</h3>
-              <p className="text-blue-600 font-bold">Rp {(item.price * item.quantity).toLocaleString()}</p>
-              <p className="text-gray-500">Jumlah: {item.quantity}</p>
+      {/* ================= STEP 1 ================= */}
+      {step === 1 && (
+        <>
+          {cart.map((item) => (
+            <div key={item.id} className="flex justify-between mb-2">
+              <span>{item.name}</span>
+              <span>Rp {item.price.toLocaleString()}</span>
             </div>
-          </div>
-        ))}
-        <p className="text-right font-bold text-xl mt-3">Total: Rp {totalPrice.toLocaleString()}</p>
-      </div>
+          ))}
 
-      {/* Pilihan Metode Pembayaran */}
-      <div>
-        <h2 className="text-2xl font-semibold mb-4">Pilih Metode Pembayaran:</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex justify-between font-bold text-xl mt-4">
+            <span>Total</span>
+            <span>Rp {total.toLocaleString()}</span>
+          </div>
+
           <button
-            onClick={() => handlePayment("Transfer Bank")}
-            className="flex items-center gap-3 justify-center bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition font-semibold"
+            onClick={() => setStep(2)}
+            className="mt-6 w-full bg-blue-600 text-white py-3 rounded"
           >
-            <FaCreditCard /> Transfer Bank
+            Lanjut ke Pembayaran
           </button>
+        </>
+      )}
+
+      {/* ================= STEP 2 ================= */}
+      {step === 2 && (
+        <>
+          <h2 className="text-xl font-semibold mb-4">
+            Pilih Metode Pembayaran
+          </h2>
+
+          <div className="space-y-3">
+            {["Transfer Bank", "E-Wallet", "COD"].map((method) => (
+              <div
+                key={method}
+                onClick={() => setSelectedMethod(method)}
+                className={`p-4 border rounded cursor-pointer ${
+                  selectedMethod === method
+                    ? "border-blue-600 bg-blue-50"
+                    : ""
+                }`}
+              >
+                {method}
+              </div>
+            ))}
+          </div>
+
           <button
-            onClick={() => handlePayment("QRIS / E-Wallet")}
-            className="flex items-center gap-3 justify-center bg-purple-600 text-white px-4 py-3 rounded-lg hover:bg-purple-700 transition font-semibold"
+            disabled={!selectedMethod}
+            onClick={() => setStep(3)}
+            className="mt-6 w-full bg-green-600 text-white py-3 rounded disabled:bg-gray-400"
           >
-            <FaQrcode /> QRIS / E-Wallet
+            Lanjutkan
           </button>
+        </>
+      )}
+
+      {/* ================= STEP 3 ================= */}
+      {step === 3 && (
+        <>
+          <h2 className="text-xl font-semibold mb-4">
+            Detail Pembayaran ({selectedMethod})
+          </h2>
+
+          {selectedMethod === "Transfer Bank" && (
+            <div className="mb-4">
+              <p>Bank BCA</p>
+              <p>No Rekening: 1234567890</p>
+              <p>Atas Nama: PT E-Commerce Biasa</p>
+            </div>
+          )}
+
+          {selectedMethod === "E-Wallet" && (
+            <div className="mb-4">
+              <p>OVO / GoPay / Dana</p>
+              <p>Nomor: 0812-3456-7890</p>
+            </div>
+          )}
+
+          {selectedMethod === "COD" && (
+            <div className="mb-4">
+              <p>Bayar langsung saat barang diterima.</p>
+            </div>
+          )}
+
+          <div className="font-bold mb-6">
+            Total Bayar: Rp {total.toLocaleString()}
+          </div>
+
           <button
-            onClick={() => handlePayment("Cash on Delivery")}
-            className="flex items-center gap-3 justify-center bg-gray-600 text-white px-4 py-3 rounded-lg hover:bg-gray-700 transition font-semibold"
+            onClick={() => {
+              setStep(4)
+              clearCart()
+            }}
+            className="w-full bg-blue-600 text-white py-3 rounded"
           >
-            <FaMoneyBillWave /> Cash on Delivery
+            Konfirmasi Pembayaran
           </button>
+        </>
+      )}
+
+      {/* ================= STEP 4 ================= */}
+      {step === 4 && (
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-green-600 mb-4">
+            🎉 Pembayaran Berhasil!
+          </h2>
+
+          <p className="mb-2">Metode: {selectedMethod}</p>
+          <p className="mb-4">
+            Total: Rp {total.toLocaleString()}
+          </p>
+
+          <p className="text-gray-600">
+            Terima kasih telah berbelanja di E-Commerce Biasa.
+          </p>
         </div>
-      </div>
+      )}
     </div>
   )
 }
